@@ -74,20 +74,45 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
 <div id="fileWarn" class="warn" style="display:none;margin:12px 16px 0">This page is open from a file on your phone. Chrome blocks GPS location and Copy here. Open the page from its https:// web link to use them.</div>
 <div id="storeWarn" class="warn" style="display:none;margin:12px 16px 0"></div>
 <nav>
-  <button class="on" data-tab="profile">1. Day Profile &amp; GPS</button>
+  <button class="on" data-tab="guide">Guide</button>
+  <button data-tab="profile">1. Day Profile &amp; GPS</button>
   <button data-tab="kick">2. Before Kick-off</button>
-  <button data-tab="visits">3. Market Visits (POS)</button>
-  <button data-tab="people">4. DSR, DSO &amp; Supervisor Visits</button>
+  <button data-tab="people">3. DSR, DSO &amp; Supervisor Visits</button>
+  <button data-tab="visits">4. Market Visits (POS)</button>
   <button data-tab="bikes">5. Bike Inspection</button>
   <button data-tab="exit">6. Before Exiting DH</button>
   <button data-tab="eod">7. End of Day &amp; Export</button>
-  <button data-tab="guide">8. Guide</button>
 </nav>
 
 <main>
 
 <!-- 1. PROFILE -->
-<section class="page on" id="tab-profile">
+<section class="page on" id="tab-guide">
+  <div class="card">
+    <h3 style="margin-top:0">How to use this form</h3>
+    <ol>
+      <li><b>Day Profile (tab 1):</b> enter your name, designation, Area Name, DH name, line manager name and email. Press <b>Test GPS now</b> once, and tap Allow if Chrome or Safari asks.</li>
+      <li><b>Before Kick-off (tab 2):</b> for each line, choose <i>Checked and found OK</i>, <i>Checked and found not OK</i>, or <i>Not checked</i>.</li>
+      <li><b>Quick POS (tab 4):</b> press <b>+ Add Quick POS</b>. Enter the POS name, the mobile number (11 digits, 01XXXXXXXXX), today's C2C in Tk, today's SC Delivery in Tk and SIM delivery as a number, then take photos. The newest entry appears at the top.</li>
+      <li><b>Full POS Checklist (tab 4):</b> use only when asked by your supervisor. Enter stock and scratch card numbers as whole numbers.</li>
+      <li><b>DSR, DSO and Supervisor visits (tab 3):</b> enter name, mobile number, remarks and photos.</li>
+      <li><b>Bike Inspection (tab 5):</b> enter the Bike Chassis No., choose whether the bike has a DSO, then mark each check and add photos.</li>
+      <li><b>Before Exiting DH (tab 6):</b> mark each line as on the Before Kick-off tab.</li>
+      <li><b>Remarks:</b> every section has a Remarks box at its end. The last box, on End of Day, is for your own note, issues or complaints.</li>
+      <li><b>End of Day (tab 7):</b> read the warnings. Press <b>Save backup file</b> to keep a copy. Then press <b>Open Mail Draft</b>: the Excel file downloads and your mail opens with the summary. Attach the downloaded file before sending.</li>
+    </ol>
+    <h4>Colours and tips</h4>
+    <ul>
+      <li><b>Red</b> means the field is still empty. Nothing is compulsory, but red fields also show red in the Excel file.</li>
+      <li><b>Pink border</b> means the entry is wrong: a mobile number must be 11 digits, and quantities must be whole numbers.</li>
+      <li>Every photo gets the time, POS name and GPS printed on it. Stand outdoors or near a window if GPS is slow.</li>
+      <li>If GPS fails, type the reason in the <b>GPS remark</b> box.</li>
+      <li>Save a backup file at the end of each day. Your entries stay only on this phone.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="page" id="tab-profile">
   <div class="card">
     <p class="muted" style="margin-top:0">Enter these once per day. Other sheets use them automatically (report date, Area Name, DH, SM / TO name).</p>
     <div class="grid">
@@ -132,22 +157,10 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
     </table></div>
     <div id="kickPhotos"></div>
   </div>
+  <div class="card"><div><label>Remarks – Before Kick-off</label><textarea data-sec="kick" data-optional="1" placeholder="Optional remarks for this section"></textarea></div></div>
 </section>
 
-<!-- 3. MARKET VISITS -->
-<section class="page" id="tab-visits">
-  <div class="row" style="margin-bottom:12px">
-    <div class="muted">POC name is typed as text, MSISDN as an 11-digit mobile number (01XXXXXXXXX), and stock and scratch card counts as whole-number quantities. Use Remarks for anything else. The visit date is the report date; photo evidence is taken from the photos you attach.</div>
-    <button class="btn" data-add="visit">+ Add Full POS Checklist</button>
-  </div>
-  <div class="row" style="margin:18px 0 10px"><strong>Quick POS (additional option)</strong><button class="btn" data-add="quick">+ Add Quick POS</button></div>
-  <div class="muted" style="margin-bottom:10px">Only the essentials: POS name, mobile, today's C2C, SC and SIM numbers, and photos as evidence.</div>
-  <div id="quickWrap"></div>
-  <div class="row" style="margin:18px 0 10px"><strong>Full POS Checklist</strong></div>
-  <div id="visits"></div>
-</section>
-
-<!-- 4. DSR / DSO / SUPERVISOR -->
+<!-- 3. DSR / DSO / SUPERVISOR -->
 <section class="page" id="tab-people">
   <div class="row" style="margin-bottom:10px">
     <strong>DSR Visits</strong>
@@ -164,6 +177,22 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
     <button class="btn" data-add="super">+ Add Supervisor Visit</button>
   </div>
   <div id="superWrap"></div>
+  <div class="card"><div><label>Remarks – DSR, DSO &amp; Supervisor Visits</label><textarea data-sec="people" data-optional="1" placeholder="Optional remarks for this section"></textarea></div></div>
+</section>
+
+<!-- 4. MARKET VISITS -->
+<section class="page" id="tab-visits">
+  <div class="row" style="margin-bottom:12px">
+    <div class="muted">POC name is typed as text, MSISDN as an 11-digit mobile number (01XXXXXXXXX), and stock and scratch card counts as whole-number quantities. Use Remarks for anything else. The visit date is the report date; photo evidence is taken from the photos you attach.</div>
+    <button class="btn" data-add="visit">+ Add Full POS Checklist</button>
+  </div>
+  <div class="row" style="margin:18px 0 10px"><strong>Quick POS (additional option)</strong><button class="btn" data-add="quick">+ Add Quick POS</button></div>
+  <div class="muted" style="margin-bottom:10px">Only the essentials: POS name, mobile, today's C2C, SC and SIM numbers, and photos as evidence.</div>
+  <div id="quickWrap"></div>
+  <div class="card"><div><label>Remarks – Quick POS</label><textarea data-sec="quick" data-optional="1" placeholder="Optional remarks for this section"></textarea></div></div>
+  <div class="row" style="margin:18px 0 10px"><strong>Full POS Checklist</strong></div>
+  <div id="visits"></div>
+  <div class="card"><div><label>Remarks – Full POS Checklist</label><textarea data-sec="visits" data-optional="1" placeholder="Optional remarks for this section"></textarea></div></div>
 </section>
 
 <!-- 5. BIKES -->
@@ -173,6 +202,7 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
     <button class="btn" data-add="bike">+ Add Bike Inspection</button>
   </div>
   <div id="bikesWrap"></div>
+  <div class="card"><div><label>Remarks – Bike Inspection</label><textarea data-sec="bikes" data-optional="1" placeholder="Optional remarks for this section"></textarea></div></div>
 </section>
 
 <!-- 6. EXIT DH -->
@@ -185,6 +215,7 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
     </table></div>
     <div id="exitPhotos"></div>
   </div>
+  <div class="card"><div><label>Remarks – Before Exiting DH</label><textarea data-sec="exit" data-optional="1" placeholder="Optional remarks for this section"></textarea></div></div>
 </section>
 
 <!-- 7. END OF DAY -->
@@ -214,6 +245,7 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
     </div>
     <div id="exportStatus" class="muted" style="margin-top:10px"></div>
   </div>
+  <div class="card"><div><label>Own note – issues or complaints (optional)</label><textarea data-own="1" data-optional="1" placeholder="Anything you want your line manager to know"></textarea></div></div>
   <div class="card">
     <div class="row">
       <div class="muted">Starting a new day clears all entries and photos in this browser. Download the Excel file first.</div>
@@ -222,29 +254,7 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
   </div>
 </section>
 
-<section class="page" id="tab-guide">
-  <div class="card">
-    <h3 style="margin-top:0">How to use this form</h3>
-    <ol>
-      <li><b>Day Profile (tab 1):</b> enter your name, designation, Area Name, DH name, line manager name and email. Press <b>Test GPS now</b> once, and tap Allow if Chrome or Safari asks.</li>
-      <li><b>Before Kick-off (tab 2):</b> for each line, choose <i>Checked and found OK</i>, <i>Checked and found not OK</i>, or <i>Not checked</i>.</li>
-      <li><b>Quick POS (tab 3):</b> press <b>+ Add Quick POS</b>. Enter the POS name, the mobile number (11 digits, 01XXXXXXXXX), today's C2C sales in Tk, SC sold and SIM delivery as numbers, then take photos. The newest entry appears at the top.</li>
-      <li><b>Full POS Checklist (tab 3):</b> use only when asked by your supervisor. Enter stock and scratch card numbers as whole numbers.</li>
-      <li><b>DSR, DSO and Supervisor visits (tab 4):</b> enter name, mobile number, remarks and photos.</li>
-      <li><b>Bike Inspection (tab 5):</b> enter the Bike Chassis No., choose whether the bike has a DSO, then mark each check and add photos.</li>
-      <li><b>Before Exiting DH (tab 6):</b> mark each line as on the Before Kick-off tab.</li>
-      <li><b>End of Day (tab 7):</b> read the warnings. Press <b>Save backup file</b> to keep a copy. Then press <b>Open Mail Draft</b>: the Excel file downloads and your mail opens with the summary. Attach the downloaded file before sending.</li>
-    </ol>
-    <h4>Colours and tips</h4>
-    <ul>
-      <li><b>Red</b> means the field is still empty. Nothing is compulsory, but red fields also show red in the Excel file.</li>
-      <li><b>Pink border</b> means the entry is wrong: a mobile number must be 11 digits, and quantities must be whole numbers.</li>
-      <li>Every photo gets the time, POS name and GPS printed on it. Stand outdoors or near a window if GPS is slow.</li>
-      <li>If GPS fails, type the reason in the <b>GPS remark</b> box.</li>
-      <li>Save a backup file at the end of each day. Your entries stay only on this phone.</li>
-    </ul>
-  </div>
-</section>
+
 </main>
 <footer class="credit">Powered by Muhammad Mahmud Hossain Mamun · 01833183907</footer>
 
@@ -382,6 +392,14 @@ const CONDITION_OPTS = [
   'ছোটখাটো সংশোধন সাপেক্ষে উপযুক্ত / Fit subject to minor correction',
   'অপারেশনের জন্য অনুপযুক্ত / Unfit for operation'
 ];
+const BIKE_PHOTO_SLOTS = [
+  ['bike',     'Bike photo / বাইকের ছবি'],
+  ['chassis',  'Chassis No. photo / চেসিস নম্বরের ছবি'],
+  ['mic',      'Mic photo / মাইকের ছবি'],
+  ['pendrive', 'Pen drive photo / পেনড্রাইভের ছবি'],
+  ['umbrella', 'Umbrella photo / ছাতার ছবি']
+];
+const slotPhotos = (b, k) => (b.slots && b.slots[k]) || [];
 const BIKE_FORM_LINK = 'https://forms.gle/tn9MNNLwerR6joH79';
 const ACC_OK = 50;   /* metres: readings worse than this are flagged "Low accuracy" */
 const STAMP_HEAD = ['Entry Time','GPS Latitude','GPS Longitude','GPS Accuracy (m)','GPS Fix Time (phone)','GPS Status','GPS Map','GPS Captured At','Last Edited','GPS Remark'];
@@ -391,6 +409,7 @@ const RED_FILL = {type:'pattern', pattern:'solid', fgColor:{argb:'FFFF7070'}};
 
 /* ================= STATE & STORAGE ================= */
 const KEY = 'dailyActivity.backToBasics.v6';
+const SEC_NAMES = {kick:'Before Kick-off', quick:'Quick POS', visits:'Full POS Checklist', people:'DSR, DSO & Supervisor Visits', bikes:'Bike Inspection', exit:'Before Exiting DH'};
 function fresh(){
   return {
     profile:{name:'',designation:'',area:'',date:todayStr(),dh:'',lm:'',lmEmail:''},
@@ -398,6 +417,7 @@ function fresh(){
     exit: EXIT.map(()=>({done:'',remarks:'',entry:null,edited:''})),
     kickPhotos:[], exitPhotos:[], dayPhotos:[],
     visits:[], quick:[], dsrs:[], dsos:[], supers:[], bikes:[],
+    secRemarks:{kick:'',quick:'',visits:'',people:'',bikes:'',exit:''}, ownNote:'',
     lastGps:null, reportId:'', lastExport:'', lastChange:''
   };
 }
@@ -420,6 +440,8 @@ function migrate(d){
       it.value = (t==='yesno' || t==='vis') ? (it.status||'') : '';
     }
   }));
+  d.secRemarks = Object.assign({kick:'',quick:'',visits:'',people:'',bikes:'',exit:''}, d.secRemarks || {});
+  if(d.ownNote === undefined) d.ownNote = '';
   if(d.profile){ if(!d.profile.area && d.profile.region) d.profile.area = d.profile.region; delete d.profile.region; }
   return d;
 }
@@ -701,6 +723,15 @@ async function hydrate(){
 /* ================= OWNER LOOKUP ================= */
 const LISTS = {visit:'visits', quick:'quick', dsr:'dsrs', dso:'dsos', super:'supers', bike:'bikes'};
 function owner(key){
+  const parts = key.split(':');
+  if(parts[0]==='bike' && parts.length===3){
+    const b = S.bikes.find(x => String(x.id)===parts[1]);
+    if(!b) return null;
+    b.slots = b.slots || {};
+    b.slots[parts[2]] = b.slots[parts[2]] || [];
+    const slotName = (BIKE_PHOTO_SLOTS.find(x=>x[0]===parts[2]) || [0,''])[1].split(' / ')[0];
+    return {photos: b.slots[parts[2]], name: ((b.f && b.f.bikeNo) || 'Bike') + ' – ' + slotName};
+  }
   if(key==='day')     return {photos:S.dayPhotos};
   if(key==='kickday') return {photos:S.kickPhotos};
   if(key==='exitday') return {photos:S.exitPhotos};
@@ -722,6 +753,7 @@ function allPhotoGroups(){
   S.dsos.forEach((r,n)   => g.push({label:`DSO Visit ${n+1}: ${r.name||''}`, photos:r.photos||[]}));
   S.supers.forEach((r,n) => g.push({label:`Supervisor Visit ${n+1}: ${r.name||''}`, photos:r.photos||[]}));
   S.bikes.forEach((b,n)  => g.push({label:`Bike ${n+1}: ${bikeTitle(b)}`, photos:b.photos||[]}));
+  S.bikes.forEach((b,n)  => BIKE_PHOTO_SLOTS.forEach(([k,l]) => g.push({label:`Bike ${n+1} ${l.split(' / ')[0]}: ${bikeTitle(b)}`, photos:slotPhotos(b,k)})));
   return g;
 }
 function photoItems(){
@@ -756,6 +788,7 @@ function removeRecord(key){
   if(!rec) return;
   if(!confirm('Remove this entry and its photos?' + (isExported() ? '' : ' Today is not exported yet.'))) return;
   (rec.photos||[]).forEach(p => delPhoto(p.id).catch(()=>{}));
+  Object.values(rec.slots||{}).forEach(arr => arr.forEach(p => delPhoto(p.id).catch(()=>{})));
   S[listName] = list.filter(x => x!==rec);
   save(); renderAll();
 }
@@ -838,12 +871,12 @@ function renderQuick(){
       <div class="grid" style="margin:12px 0">
         <div><label>POS Name</label><input data-rec="${key}" data-f="pos" value="${esc(q.pos)}"></div>
         <div><label>POC / Retailer Mobile</label><input type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" data-rec="${key}" data-f="mobile" value="${esc(q.mobile)}"></div>
-        <div><label>C2C sales today (Tk)</label><input type="number" inputmode="numeric" min="0" step="1" data-rec="${key}" data-f="c2c" value="${esc(q.c2c)}"></div>
-        <div><label>SC sold today (qty)</label><input type="number" inputmode="numeric" min="0" step="1" data-rec="${key}" data-f="scQty" value="${esc(q.scQty)}"></div>
+        <div><label>Today's C2C (Tk)</label><input type="number" inputmode="numeric" min="0" step="1" data-rec="${key}" data-f="c2c" value="${esc(q.c2c)}"></div>
+        <div><label>Today's SC Delivery (Tk)</label><input type="number" inputmode="numeric" min="0" step="1" data-rec="${key}" data-f="scQty" value="${esc(q.scQty)}"></div>
         <div><label>SIM delivery today (qty)</label><input type="number" inputmode="numeric" min="0" step="1" data-rec="${key}" data-f="simQty" value="${esc(q.simQty)}"></div>
         <div><label>Visit date</label><div class="auto">${esc(S.profile.date||'— set in Day Profile')}</div></div>
       </div>
-      <div><label>Remarks</label><textarea data-rec="${key}" data-f="remarks">${esc(q.remarks)}</textarea></div>
+      <div><label>Remarks (C2C, SC Delivery, SIM Delivery)</label><textarea data-rec="${key}" data-f="remarks">${esc(q.remarks)}</textarea></div>
       ${stampLine(q, key)}
       ${photoPanel(key, q.photos)}
     </div>`;}).join('')
@@ -924,11 +957,12 @@ function renderBikes(){
           <input data-rec="${key}" data-fk="responsible" value="${esc(f.responsible)}"></div>
       </div>
 
-      <div class="warn" style="margin-top:12px">
-        ছবি / Photos: After the inspection, take photos of the bike and the DSO / RFO with the GPS camera, and attach a screenshot of the GPS tracking app.
-        Photos can also be uploaded at <a href="${BIKE_FORM_LINK}" target="_blank" rel="noopener">${BIKE_FORM_LINK}</a> (or scan the QR code on the paper sheet).
+      <h4>বাইকের ছবি · Bike photos</h4>
+      <div class="grid">
+        ${BIKE_PHOTO_SLOTS.map(([k,l]) => `<div style="grid-column:1/-1"><label>${esc(l)}</label>${photoPanel('bike:'+b.id+':'+k, slotPhotos(b,k))}</div>`).join('')}
       </div>
       ${stampLine(b, key)}
+      <h4>অন্যান্য ছবি · Other photos</h4>
       ${photoPanel(key, b.photos)}
     </div>`;}).join('')
     : '<div class="card muted">No bike inspections added yet.</div>';
@@ -953,6 +987,8 @@ function renderAll(){
   renderBikes();
   renderChecklist('exit', EXIT, 'exitBody');
   document.getElementById('exitPhotos').innerHTML = photoPanel('exitday', S.exitPhotos);
+  document.querySelectorAll('[data-sec]').forEach(el => { if(document.activeElement!==el) el.value = S.secRemarks[el.dataset.sec] || ''; });
+  const ownEl = document.querySelector('[data-own]'); if(ownEl && document.activeElement!==ownEl) ownEl.value = S.ownNote || '';
   markEmpty();
   updateSummary();
   hydrate();
@@ -966,7 +1002,7 @@ function markEmpty(){
   emptyCount = 0;
   document.querySelectorAll('input:not([type=file]):not([data-cap]), select, textarea').forEach(el=>{
     paintField(el);
-    if(el.value==='' && el.closest('main')) emptyCount++;
+    if(el.value==='' && el.closest('main') && !el.hasAttribute('data-optional')) emptyCount++;
   });
 }
 
@@ -1016,7 +1052,10 @@ function summaryText(){
   lines.push(`DSR visits: ${S.dsrs.length}`, `DSO visits: ${S.dsos.length}`, `Supervisor visits: ${S.supers.length}`);
   lines.push(`Bike inspection sheets: ${S.bikes.length}`);
   lines.push(`Before Exiting DH: ${countDone(S.exit)}/${EXIT.length} done`);
-  lines.push(`Photos attached: ${photoItems().length}`, '', 'Full details, entry times and GPS locations are in the attached Excel file.');
+  lines.push(`Photos attached: ${photoItems().length}`);
+  Object.keys(SEC_NAMES).forEach(k => { if((S.secRemarks[k]||'').trim()) lines.push(`Remarks – ${SEC_NAMES[k]}: ${S.secRemarks[k].trim()}`); });
+  if((S.ownNote||'').trim()) lines.push(`Own note: ${S.ownNote.trim()}`);
+  lines.push('', 'Full details, entry times and GPS locations are in the attached Excel file.');
   return lines.join('\n');
 }
 function mailLink(){
@@ -1087,6 +1126,7 @@ function bikeTable(){
   add('Target Date', 13, true);
   add('Responsible Person', 22, true);
   add('SM / TO Signed Date (auto)', 16, false);
+  BIKE_PHOTO_SLOTS.forEach(([k,l]) => add(`${l.split(' / ')[0]} (count)`, 14, false));
   STAMP_HEAD.forEach(h => add(h, 18, false));
   add('Photos', 10, false);
 
@@ -1099,6 +1139,7 @@ function bikeTable(){
     r.push(ck.filter(x=>x.res===CHECK_RESULT[0] || x.res===CHECK_RESULT[1]).length, ck.filter(x=>x.res===CHECK_RESULT[0]).length, ck.filter(x=>x.res===CHECK_RESULT[1]).length);
     [f.condition, f.problems, f.action, f.targetDate, f.responsible].forEach(v => r.push(cellValue(v)));
     r.push(p.date || '');
+    BIKE_PHOTO_SLOTS.forEach(([k]) => r.push(slotPhotos(b,k).length));
     r.push(...stampCells(b), photoCount(b));
     return r;
   });
@@ -1126,6 +1167,8 @@ async function buildWorkbook(){
     ['Bike inspection sheets', S.bikes.length],
     ['Before Exiting DH completed', `${countDone(S.exit)} of ${EXIT.length}`],
     ['Photos attached', photoItems().length],
+    ...Object.keys(SEC_NAMES).map(k => [`Remarks – ${SEC_NAMES[k]}`, S.secRemarks[k] || '']),
+    ['Own note – issues or complaints', S.ownNote || ''],
     ['Report ID', S.reportId || ''], ['Report generated', nowStr()]
   ];
   summaryRows.forEach(r => ws0.addRow(r));
@@ -1144,6 +1187,14 @@ async function buildWorkbook(){
   const checklistHead = ['No','Checklist','Result','Remarks', ...STAMP_HEAD];
   const checklistW = [6,44,14,36,20,16,16,14,16,24,30,20,20];
   addTable(wb, 'Before Kick-off', checklistHead, checklistRows(S.kick, KICK), checklistW, [2,3]);
+
+  /* DSR, DSO, Supervisor */
+  const peopleRows = list => list.map((r,n)=>[n+1, r.name, r.mobile, p.date || '', r.remarks, ...stampCells(r), photoCount(r)]);
+  const peopleHead = label => ['No', `${label} Name`, `${label} Mobile`, 'Visit Date (auto)', 'Remarks', ...STAMP_HEAD, 'Photos'];
+  const peopleW = [6,24,16,14,40,20,16,16,14,16,24,30,20,20,10];
+  addTable(wb, 'DSR Visits', peopleHead('DSR'), peopleRows(S.dsrs), peopleW, [1,2,4]);
+  addTable(wb, 'DSO Visits', peopleHead('DSO'), peopleRows(S.dsos), peopleW, [1,2,4]);
+  addTable(wb, 'Supervisor Visits', peopleHead('Supervisor'), peopleRows(S.supers), peopleW, [1,2,4]);
 
   /* Market visits */
   addTable(wb, 'POS Visits',
@@ -1168,16 +1219,9 @@ async function buildWorkbook(){
 
   /* Quick POS (additional option) */
   const quickRows = S.quick.map((q,n)=>[n+1, q.pos||'', excelValue('mobile', q.mobile), excelValue('qty', q.c2c), excelValue('qty', q.scQty), excelValue('qty', q.simQty), q.remarks||'', ...stampCells(q), photoCount(q)]);
-  addTable(wb, 'Quick POS', ['No','POS Name','POC / Retailer Mobile','C2C Sales Today (Tk)','SC Sold Today (qty)','SIM Delivery Today (qty)','Remarks', ...STAMP_HEAD, 'Photos'],
+  addTable(wb, 'Quick POS', ['No','POS Name','POC / Retailer Mobile','Today C2C (Tk)','SC Delivery Today (Tk)','SIM Delivery Today (qty)','Remarks', ...STAMP_HEAD, 'Photos'],
     quickRows, [6,24,18,18,18,20,36,20,16,16,14,16,24,30,20,20,20,20,10], [1,2,3,4,5]);
 
-  /* DSR, DSO, Supervisor */
-  const peopleRows = list => list.map((r,n)=>[n+1, r.name, r.mobile, p.date || '', r.remarks, ...stampCells(r), photoCount(r)]);
-  const peopleHead = label => ['No', `${label} Name`, `${label} Mobile`, 'Visit Date (auto)', 'Remarks', ...STAMP_HEAD, 'Photos'];
-  const peopleW = [6,24,16,14,40,20,16,16,14,16,24,30,20,20,10];
-  addTable(wb, 'DSR Visits', peopleHead('DSR'), peopleRows(S.dsrs), peopleW, [1,2,4]);
-  addTable(wb, 'DSO Visits', peopleHead('DSO'), peopleRows(S.dsos), peopleW, [1,2,4]);
-  addTable(wb, 'Supervisor Visits', peopleHead('Supervisor'), peopleRows(S.supers), peopleW, [1,2,4]);
 
   /* Bike inspection sheet */
   const bt = bikeTable();
@@ -1437,6 +1481,8 @@ function onField(e){
     if(p){ p.caption = t.value; save(); }
     return;
   }
+  if(d.sec){ S.secRemarks[d.sec] = t.value; save(); return; }
+  if(d.own){ S.ownNote = t.value; save(); updateSummary(); return; }
   if(d.bind){
     S.profile[d.bind] = t.value;
     if(d.bind==='name' || d.bind==='designation') renderProfile();
@@ -1573,7 +1619,7 @@ document.getElementById('btnReset').addEventListener('click', async ()=>{
   if(!confirm(isExported() ? 'Clear all entries and photos for this day?' : 'Today is NOT exported yet. Clear all entries and photos anyway?')) return;
   S = fresh(); save();
   try{ await clearAllPhotos(); }catch(e){}
-  renderAll(); showTab('profile');
+  renderAll(); showTab('guide');
 });
 
 /* ================= INIT ================= */
