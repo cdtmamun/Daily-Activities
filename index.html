@@ -94,7 +94,7 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
       <li><b>Day Profile (tab 1):</b> enter your name, designation, Area Name, DH name, line manager name and email. Press <b>Test GPS now</b> once, and tap Allow if Chrome or Safari asks.</li>
       <li><b>Before Kick-off (tab 2):</b> for each line, choose <i>Checked and found OK</i>, <i>Checked and found not OK</i>, or <i>Not checked</i>.</li>
       <li><b>Quick POS (tab 4):</b> press <b>+ Add Quick POS</b>. Enter the POS name, the mobile number (11 digits, 01XXXXXXXXX), today's C2C in Tk, today's SC Delivery in Tk and SIM delivery as a number, then take photos. The newest entry appears at the top.</li>
-      <li><b>Full POS Checklist (tab 4):</b> use only when asked by your supervisor. Enter stock and scratch card numbers as whole numbers.</li>
+      <li><b>Full POS Checklist (tab 4):</b> use only when asked by your supervisor. Enter today's C2C and SC delivery in Tk, SIM delivery as a number, and the stock and scratch card numbers as whole numbers.</li>
       <li><b>DSR, DSO and Supervisor visits (tab 3):</b> enter name, mobile number, remarks and photos.</li>
       <li><b>Bike Inspection (tab 5):</b> enter the Bike Chassis No., choose whether the bike has a DSO, then mark each check and add photos.</li>
       <li><b>Before Exiting DH (tab 6):</b> mark each line as on the Before Kick-off tab.</li>
@@ -107,6 +107,7 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
       <li><b>Pink border</b> means the entry is wrong: a mobile number must be 11 digits, and quantities must be whole numbers.</li>
       <li>Every photo gets the time, POS name and GPS printed on it. Stand outdoors or near a window if GPS is slow.</li>
       <li>If GPS fails, type the reason in the <b>GPS remark</b> box.</li>
+      <li>When internet is on, the app adds the place name, road, district and nearest named landmark with its distance. If there is no internet, only GPS is saved.</li>
       <li>Save a backup file at the end of each day. Your entries stay only on this phone.</li>
     </ul>
   </div>
@@ -402,7 +403,7 @@ const BIKE_PHOTO_SLOTS = [
 const slotPhotos = (b, k) => (b.slots && b.slots[k]) || [];
 const BIKE_FORM_LINK = 'https://forms.gle/tn9MNNLwerR6joH79';
 const ACC_OK = 50;   /* metres: readings worse than this are flagged "Low accuracy" */
-const STAMP_HEAD = ['Entry Time','GPS Latitude','GPS Longitude','GPS Accuracy (m)','GPS Fix Time (phone)','GPS Status','GPS Map','GPS Captured At','Last Edited','GPS Remark'];
+const STAMP_HEAD = ['Entry Time','GPS Latitude','GPS Longitude','GPS Accuracy (m)','GPS Fix Time (phone)','GPS Status','GPS Map','GPS Captured At','Last Edited','GPS Remark','Place','Road / Area','District','Nearest Landmark','Landmark Distance (m)','Location Note'];
 
 /* Excel red fill for empty entry cells */
 const RED_FILL = {type:'pattern', pattern:'solid', fgColor:{argb:'FFFF7070'}};
@@ -558,8 +559,90 @@ function captureGeoOnce(){
     );
   });
 }
+/* ================= PLACE, ROAD, DISTRICT AND NEAREST LANDMARK (needs internet; best effort) ================= */
+const PLACE_TIMEOUT = 8000, LANDMARK_RADIUS = 500;
+function distM(lat1, lng1, lat2, lng2){
+  const R = 6371000, r = x => x * Math.PI / 180;
+  const dLat = r(lat2 - lat1), dLng = r(lng2 - lng1);
+  const a = Math.sin(dLat/2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(dLng/2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+async function timedJson(url){
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = setTimeout(() => { if(ctrl) ctrl.abort(); }, PLACE_TIMEOUT);
+  try{
+    const r = await fetch(url, ctrl ? {signal: ctrl.signal} : undefined);
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+async function nominatimPlace(lat, lng){
+  const n = await timedJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat=${lat}&lon=${lng}`);
+  const a = n.address || {};
+  return {
+    place: n.name || a.amenity || a.shop || a.building || a.neighbourhood || a.suburb || a.village || '',
+    road: a.road || a.pedestrian || a.footway || a.path || '',
+    district: a.state_district || a.county || a.city || a.state || ''
+  };
+}
+async function nearestLandmark(lat, lng){
+  const ar = `(around:${LANDMARK_RADIUS},${lat},${lng})`;
+  const q = `[out:json][timeout:8];(node${ar}[name][amenity];way${ar}[name][amenity];node${ar}[name][shop];way${ar}[name][shop];node${ar}[name][tourism];way${ar}[name][tourism];node${ar}[name][office];way${ar}[name][office];node${ar}[name][railway=station];node${ar}[name][place];);out center 80;`;
+  const o = await timedJson('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q));
+  const found = (o.elements || []).map(el => {
+    const t = el.tags || {};
+    const la = el.lat ?? (el.center && el.center.lat), ln = el.lon ?? (el.center && el.center.lon);
+    return {name: t.name, type: (t.amenity || t.shop || t.tourism || t.office || t.railway || t.place || '').replace(/_/g, ' '), lat: la, lng: ln};
+  }).filter(x => x.name && x.lat != null && x.lng != null)
+    .map(x => ({...x, d: distM(lat, lng, x.lat, x.lng)}))
+    .sort((p1, p2) => p1.d - p2.d);
+  return found.length ? found[0] : null;
+}
+async function placeFor(lat, lng){
+  const loc = {place:'', road:'', district:'', landmark:'', landmarkDist:'', note:''};
+  const settle = p => p.then(value => ({status:'fulfilled', value}), reason => ({status:'rejected', reason}));
+  const [pr, lr] = await Promise.all([settle(nominatimPlace(lat, lng)), settle(nearestLandmark(lat, lng))]);
+  const notes = [];
+  if(pr.status === 'fulfilled') Object.assign(loc, pr.value);
+  else notes.push('place lookup failed (no internet or map data)');
+  if(lr.status === 'fulfilled'){
+    if(lr.value){
+      loc.landmark = lr.value.name + (lr.value.type ? ' (' + lr.value.type + ')' : '');
+      loc.landmarkDist = Math.round(lr.value.d / 10) * 10;
+    } else notes.push('no named landmark within ' + LANDMARK_RADIUS + ' m');
+  } else notes.push('landmark lookup failed (no internet or map data)');
+  loc.note = notes.join('; ');
+  return loc;
+}
+function locCells(loc){
+  const l = loc || {};
+  return [l.place || '', l.road || '', l.district || '', l.landmark || '', l.landmarkDist ?? '', l.note || ''];
+}
+function locHtml(g){
+  const l = g && g.loc; if(!l) return '';
+  const pl = [l.place, l.road, l.district].filter(Boolean).join(', ');
+  let t = pl ? ` · Place: ${esc(pl)}` : '';
+  if(l.landmark) t += ` · Near ${esc(l.landmark)}, ${l.landmarkDist} m`;
+  if(l.note) t += ` · ${esc(l.note)}`;
+  return t;
+}
+function overlayLocLines(loc){
+  if(!loc) return [];
+  const out = [];
+  const pl = [loc.place, loc.road, loc.district].filter(Boolean).join(', ');
+  if(pl) out.push(('Place: ' + pl).slice(0, 90));
+  if(loc.landmark) out.push(`Near ${loc.landmark}, ${loc.landmarkDist} m`.slice(0, 90));
+  return out;
+}
 function captureGeo(){
-  return captureGeoOnce().then(g => (g.status && g.status.startsWith('Not captured: timed out')) ? captureGeoOnce() : g);
+  return captureGeoOnce().then(g => (g.status && g.status.startsWith('Not captured: timed out')) ? captureGeoOnce() : g)
+    .then(async g => {
+      if(g.lat != null){
+        try{ g.loc = await placeFor(g.lat, g.lng); }
+        catch(e){ g.loc = {note: 'place lookup failed (no internet or map data)'}; }
+      }
+      return g;
+    });
 }
 function newStamp(){
   const s = {time: nowStr(), gps:{status:'Pending'}, gpsAt:''};
@@ -589,7 +672,7 @@ function gpsDetail(e){
   if(g.lat!=null){
     return `GPS ${g.lat}, ${g.lng} (±${g.acc} m${g.fix?', fix '+esc(g.fix):''})` +
       (g.status==='Low accuracy' ? ' <span class="gpsbad">Low accuracy: capture again outdoors</span>' : '') +
-      (e.gpsAt ? ` · captured ${esc(e.gpsAt)}` : '');
+      (e.gpsAt ? ` · captured ${esc(e.gpsAt)}` : '') + locHtml(g);
   }
   return `GPS: ${esc(g.status || 'pending')}`;
 }
@@ -624,7 +707,7 @@ function refreshStampFor(entry, key){
 function stampCells(o){
   const e = o.entry || {}, g = e.gps || {};
   const map = g.lat!=null ? {text:'Open map', hyperlink:`https://www.google.com/maps?q=${g.lat},${g.lng}`} : '';
-  return [e.time||'', g.lat ?? '', g.lng ?? '', g.acc ?? '', g.fix || '', g.status || '', map, e.gpsAt || '', o.edited || '', o.gpsRemark || ''];
+  return [e.time||'', g.lat ?? '', g.lng ?? '', g.acc ?? '', g.fix || '', g.status || '', map, e.gpsAt || '', o.edited || '', o.gpsRemark || '', ...locCells(g.loc)];
 }
 function refreshGpsPanel(){
   const el = document.getElementById('gpsPanel');
@@ -706,8 +789,10 @@ function photoPanel(key, photos){
       <button class="btn danger small" style="margin-top:4px" data-rm="${key}" data-pid="${p.id}">Remove</button>
     </div>`).join('');
   return `<div class="photos">
-    <label>Photos (${list.length}) – take a photo or choose from gallery</label>
-    <input type="file" accept="image/*" multiple data-upload="${key}">
+    <label>Photos (${list.length}) – take a photo with the camera</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+      <label class="btn" style="cursor:pointer">📷 Take photo<input type="file" accept="image/*" capture="environment" data-upload="${key}" style="display:none"></label>
+    </div>
     <div class="thumbs">${thumbs}</div>
   </div>`;
 }
@@ -771,7 +856,7 @@ function allEntries(){
 function addRecord(type){
   const common = {id:uid(), entry:newStamp(), edited:nowStr(), photos:[]};
   if(type==='visit')
-    S.visits.push({...common, pos:'', address:'', dsr:'', remarks:'',
+    S.visits.push({...common, pos:'', address:'', dsr:'', remarks:'', c2c:'', scQty:'', simQty:'',
                    items:VISIT_ITEMS.map(()=>({value:'',remarks:''}))});
   else if(type==='dsr')   S.dsrs.push({...common, name:'', mobile:'', remarks:''});
   else if(type==='dso')   S.dsos.push({...common, name:'', mobile:'', remarks:''});
@@ -829,6 +914,9 @@ function renderVisits(){
         <div><label>Visit POS Name</label><input data-rec="${key}" data-f="pos" value="${esc(v.pos)}"></div>
         <div><label>Visit POS Address</label><input data-rec="${key}" data-f="address" value="${esc(v.address)}"></div>
         <div><label>DSR Name (covering this POS)</label><input list="dsrList" data-rec="${key}" data-f="dsr" value="${esc(v.dsr)}"></div>
+        <div><label>Today's C2C (Tk)</label><input type="number" inputmode="numeric" min="0" step="1" data-rec="${key}" data-f="c2c" value="${esc(v.c2c||'')}"></div>
+        <div><label>Today's SC Delivery (Tk)</label><input type="number" inputmode="numeric" min="0" step="1" data-rec="${key}" data-f="scQty" value="${esc(v.scQty||'')}"></div>
+        <div><label>SIM Delivery Today (qty)</label><input type="number" inputmode="numeric" min="0" step="1" data-rec="${key}" data-f="simQty" value="${esc(v.simQty||'')}"></div>
         <div><label>Visit Date</label><div class="auto">${esc(S.profile.date||'— set in Day Profile')}</div></div>
       </div>
       <div><label>Overall remarks for this POS</label><textarea data-rec="${key}" data-f="remarks">${esc(v.remarks)}</textarea></div>
@@ -1198,9 +1286,9 @@ async function buildWorkbook(){
 
   /* Market visits */
   addTable(wb, 'POS Visits',
-    ['Visit No','POS Name','POS Address','DSR Name','Visit Date (auto)','Overall Remarks', ...STAMP_HEAD, 'Photos'],
-    S.visits.map((v,n)=>[n+1, v.pos, v.address, v.dsr, p.date || '', v.remarks, ...stampCells(v), photoCount(v)]),
-    [9,24,34,18,14,40,20,16,16,14,16,24,30,20,20,10], [1,2,3]);
+    ['Visit No','POS Name','POS Address','DSR Name','Visit Date (auto)','Overall Remarks','Today C2C (Tk)','SC Delivery Today (Tk)','SIM Delivery Today (qty)', ...STAMP_HEAD, 'Photos'],
+    S.visits.map((v,n)=>[n+1, v.pos, v.address, v.dsr, p.date || '', v.remarks, excelValue('qty', v.c2c), excelValue('qty', v.scQty), excelValue('qty', v.simQty), ...stampCells(v), photoCount(v)]),
+    [9,24,34,18,14,40,16,18,18,20,16,16,14,16,24,30,20,20,10,16], [1,2,3]);
 
   const detail = [];
   const badDetail = [];
@@ -1389,6 +1477,17 @@ function readExif(buf){
   }
   return {};
 }
+/* Only a photo taken by the camera just now is accepted; gallery photos are rejected */
+const CAPTURE_WINDOW_MS = 15 * 60 * 1000;
+function isFreshCapture(exif, f){
+  const now = Date.now();
+  const m = String((exif && exif.taken) || '').match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+  if(m){
+    const t = new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]).getTime();
+    return Math.abs(now - t) <= CAPTURE_WINDOW_MS;
+  }
+  return !!f.lastModified && Math.abs(now - f.lastModified) <= CAPTURE_WINDOW_MS;
+}
 function readExifSafe(buf){ try{ return readExif(buf); }catch(e){ return {}; } }
 function parseTiff(v, base){
   const out = {};
@@ -1540,11 +1639,15 @@ document.addEventListener('change', async e=>{
   for(const f of files){
     try{
       const exif = readExifSafe(await f.arrayBuffer());
+      if(!isFreshCapture(exif, f)){
+        alert(f.name + ' was not taken just now with the camera, so it was not added. Tap "Take photo" to capture a new picture.');
+        continue;
+      }
       const geo = await captureGeo();
       const stamp = {time: nowStr(), gps: geo, gpsAt: nowStr()};
       const where = String(rec.pos || rec.name || (rec.f && rec.f.bikeNo) || '');
       const overlay = [stamp.time + (where ? '  ' + where : ''),
-        geo.lat != null ? `GPS ${geo.lat}, ${geo.lng}  ±${geo.acc} m` : 'GPS: ' + String(geo.status).replace('Not captured: ','')].join('\n');
+        geo.lat != null ? `GPS ${geo.lat}, ${geo.lng}  ±${geo.acc} m` : 'GPS: ' + String(geo.status).replace('Not captured: ','')].concat(overlayLocLines(geo.loc)).join('\n');
       const dataUrl = await resizeImage(f, overlay);
       const id = uid();
       await putPhoto(id, dataUrl);
