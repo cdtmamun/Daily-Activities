@@ -197,13 +197,12 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
       <strong>Download &amp; send to line manager</strong>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" id="btnExcel">⬇ Download Excel (one file, with photos)</button>
-        <button class="btn" id="btnSend">✉ Send to line manager</button>
-        <a class="btn gray" id="mailLink" href="#">Open Mail Draft (other apps)</a>
+        <a class="btn" id="mailLink" href="#">✉ Open Mail Draft</a>
         <button class="btn gray" id="btnCopy">Copy Summary</button>
       </div>
     </div>
     <div id="sizeInfo" class="muted" style="margin-bottom:10px"></div>
-    <p class="muted">Send to line manager opens your phone's share sheet with the Excel file attached (choose Gmail or Outlook). If sharing is not available, the file downloads: then tap Open Mail Draft and attach the file before sending.</p>
+    <p class="muted">Open Mail Draft downloads the Excel file and opens your mail app with the summary in the body. Mail apps cannot attach the file automatically: attach the downloaded file to the email before sending.</p>
     <label>Mail body preview</label>
     <pre class="mail" id="mailPreview"></pre>
   </div>
@@ -234,7 +233,7 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
       <li><b>DSR, DSO and Supervisor visits (tab 4):</b> enter name, mobile number, remarks and photos.</li>
       <li><b>Bike Inspection (tab 5):</b> enter the Bike Chassis No., choose whether the bike has a DSO, then mark each check and add photos.</li>
       <li><b>Before Exiting DH (tab 6):</b> mark each line as on the Before Kick-off tab.</li>
-      <li><b>End of Day (tab 7):</b> read the warnings. Press <b>Save backup file</b>, then <b>Download Excel</b>. Send the file with <b>Send to line manager</b>, and attach the downloaded file if you use <b>Open Mail Draft</b>.</li>
+      <li><b>End of Day (tab 7):</b> read the warnings. Press <b>Save backup file</b> to keep a copy. Then press <b>Open Mail Draft</b>: the Excel file downloads and your mail opens with the summary. Attach the downloaded file before sending.</li>
     </ol>
     <h4>Colours and tips</h4>
     <ul>
@@ -1228,8 +1227,10 @@ function ensureReportId(){
 }
 function isExported(){ return !!S.lastExport && S.lastExport >= (S.lastChange || ''); }
 function markExported(){
+  const keepCache = cachedDirty;          /* recording an export does not change the entries */
   S.lastExport = nowStr();
   save(true);
+  cachedDirty = keepCache;
   refreshExportStatus();
 }
 function refreshExportStatus(){
@@ -1328,33 +1329,6 @@ function copyText(text){
   return ok;
 }
 /* Share the Excel file to Gmail / Outlook from the phone's share sheet; otherwise download and open a mail draft */
-async function sendToManager(){
-  const btn = document.getElementById('btnSend');
-  if(cachedDirty || !cachedXlsx){
-    /* Build first: a share started after a long wait may be blocked by the browser */
-    btn.disabled = true; btn.textContent = 'Preparing Excel…';
-    try{ await xlsxBlob(); alert('Excel file is ready. Tap "Send to line manager" once more.'); }
-    catch(err){ alert('Could not prepare the file: ' + err.message); }
-    finally{ btn.disabled = false; btn.textContent = '✉ Send to line manager'; }
-    return;
-  }
-  const name = excelFileName();
-  const file = new File([cachedXlsx], name, {type: XLSX_MIME});
-  const p = S.profile;
-  const subject = `Daily Activity – ${p.name || 'Name'} – ${p.date || ''}`;
-  if(navigator.canShare && navigator.canShare({files:[file]})){
-    try{
-      await navigator.share({files:[file], title: subject, text: summaryText()});
-      markExported();
-      return;
-    }catch(e){
-      if(e.name === 'AbortError') return;   /* user closed the share sheet */
-    }
-  }
-  triggerDownload(cachedXlsx, name);
-  markExported();
-  alert('Excel file downloaded. Tap "Open Mail Draft", then attach the downloaded file before sending.');
-}
 
 /* ---------- v14: photo metadata (EXIF) read from the original photo before it is resized ---------- */
 function readExif(buf){
@@ -1576,7 +1550,17 @@ document.getElementById('btnTestGps').addEventListener('click', async ()=>{
 });
 document.getElementById('btnExcel').addEventListener('click', downloadExcel);
 document.getElementById('btnBackup').addEventListener('click', saveBackup);
-document.getElementById('btnSend').addEventListener('click', sendToManager);
+/* One tap: download the Excel file and open the mail draft. If the file is still being built, the first tap only prepares it. */
+document.getElementById('mailLink').addEventListener('click', e => {
+  if(cachedDirty || !cachedXlsx){
+    e.preventDefault();
+    xlsxBlob().then(() => { document.getElementById('exportStatus').insertAdjacentHTML('afterbegin', '<b>Excel file is ready. Tap Open Mail Draft again.</b><br>'); }).catch(()=>{});
+    return;
+  }
+  triggerDownload(cachedXlsx, excelFileName());
+  markExported();
+  /* no preventDefault: the mail draft opens from this same tap */
+});
 document.getElementById('btnCopy').addEventListener('click', async ()=>{
   const text = summaryText();
   if(window.isSecureContext && navigator.clipboard){
