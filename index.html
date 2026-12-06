@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily Activity Entry – Back to Basics (v6)</title>
+<title>Daily Activity Entry – Back to Basics (v15)</title>
 <style>
 :root{--red:#c8102e;--ink:#1d1d1f;--mut:#6b6b70;--line:#e3e3e8;--bg:#f6f6f8;--warnbg:#fff7e6;--warnbd:#f0c36d}
 *{box-sizing:border-box}
@@ -81,6 +81,7 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
   <button data-tab="bikes">5. Bike Inspection</button>
   <button data-tab="exit">6. Before Exiting DH</button>
   <button data-tab="eod">7. End of Day &amp; Export</button>
+  <button data-tab="guide">8. Guide</button>
 </nav>
 
 <main>
@@ -137,8 +138,12 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
 <section class="page" id="tab-visits">
   <div class="row" style="margin-bottom:12px">
     <div class="muted">POC name is typed as text, MSISDN as an 11-digit mobile number (01XXXXXXXXX), and stock and scratch card counts as whole-number quantities. Use Remarks for anything else. The visit date is the report date; photo evidence is taken from the photos you attach.</div>
-    <button class="btn" data-add="visit">+ Add Market Visit</button>
+    <button class="btn" data-add="visit">+ Add Full POS Checklist</button>
   </div>
+  <div class="row" style="margin:18px 0 10px"><strong>Quick POS (additional option)</strong><button class="btn" data-add="quick">+ Add Quick POS</button></div>
+  <div class="muted" style="margin-bottom:10px">Only the essentials: POS name, mobile, today's C2C, SC and SIM numbers, and photos as evidence.</div>
+  <div id="quickWrap"></div>
+  <div class="row" style="margin:18px 0 10px"><strong>Full POS Checklist</strong></div>
   <div id="visits"></div>
 </section>
 
@@ -218,6 +223,29 @@ footer.credit{text-align:center;color:var(--mut);font-size:12px;padding:18px 12p
   </div>
 </section>
 
+<section class="page" id="tab-guide">
+  <div class="card">
+    <h3 style="margin-top:0">How to use this form</h3>
+    <ol>
+      <li><b>Day Profile (tab 1):</b> enter your name, designation, Area Name, DH name, line manager name and email. Press <b>Test GPS now</b> once, and tap Allow if Chrome or Safari asks.</li>
+      <li><b>Before Kick-off (tab 2):</b> for each line, choose <i>Checked and found OK</i>, <i>Checked and found not OK</i>, or <i>Not checked</i>.</li>
+      <li><b>Quick POS (tab 3):</b> press <b>+ Add Quick POS</b>. Enter the POS name, the mobile number (11 digits, 01XXXXXXXXX), today's C2C sales in Tk, SC sold and SIM delivery as numbers, then take photos. The newest entry appears at the top.</li>
+      <li><b>Full POS Checklist (tab 3):</b> use only when asked by your supervisor. Enter stock and scratch card numbers as whole numbers.</li>
+      <li><b>DSR, DSO and Supervisor visits (tab 4):</b> enter name, mobile number, remarks and photos.</li>
+      <li><b>Bike Inspection (tab 5):</b> enter the Bike Chassis No., choose whether the bike has a DSO, then mark each check and add photos.</li>
+      <li><b>Before Exiting DH (tab 6):</b> mark each line as on the Before Kick-off tab.</li>
+      <li><b>End of Day (tab 7):</b> read the warnings. Press <b>Save backup file</b>, then <b>Download Excel</b>. Send the file with <b>Send to line manager</b>, and attach the downloaded file if you use <b>Open Mail Draft</b>.</li>
+    </ol>
+    <h4>Colours and tips</h4>
+    <ul>
+      <li><b>Red</b> means the field is still empty. Nothing is compulsory, but red fields also show red in the Excel file.</li>
+      <li><b>Pink border</b> means the entry is wrong: a mobile number must be 11 digits, and quantities must be whole numbers.</li>
+      <li>Every photo gets the time, POS name and GPS printed on it. Stand outdoors or near a window if GPS is slow.</li>
+      <li>If GPS fails, type the reason in the <b>GPS remark</b> box.</li>
+      <li>Save a backup file at the end of each day. Your entries stay only on this phone.</li>
+    </ul>
+  </div>
+</section>
 </main>
 <footer class="credit">Powered by Muhammad Mahmud Hossain Mamun · 01833183907</footer>
 
@@ -314,6 +342,7 @@ const VISIT_ITEMS = [
   ['Scratch Cards','Cirkle: Tk19 Minutes','qty'],
   ['Scratch Cards','Cirkle: Tk29 Minutes','qty'],
   ['Scratch Cards','Cirkle: Tk49 Data SC','qty'],
+  ['Scratch Cards','Robi: Tk39 Data Card','qty'],
   ['Visibility','Trade Visibility (No POSM / OK / Good)','vis'],
   ['Evidence','Photo captured using GPS Camera App','auto'],
   ['Retailer Digital Enablement','Retailer Profile Update Status','yesno'],
@@ -321,8 +350,8 @@ const VISIT_ITEMS = [
   ['Retailer Digital Enablement','Magic Box Enrollment Status','yesno'],
   ['Retailer Digital Enablement','Super QR POSM Availability','yesno']
 ];
-const TRADE_VIS_INDEX = 19;
-const PHOTO_ITEM_INDEX = 20;           /* automatic: Yes if photos are attached to the visit */
+const TRADE_VIS_INDEX = 20;
+const PHOTO_ITEM_INDEX = 21;           /* automatic: Yes if photos are attached to the visit */
 const STATUS_OPTS = ['Yes','No','Not Applicable'];
 const VIS_OPTS = ['No POSM','OK','Good'];
 
@@ -369,7 +398,7 @@ function fresh(){
     kick: KICK.map(()=>({done:'',remarks:'',entry:null,edited:''})),
     exit: EXIT.map(()=>({done:'',remarks:'',entry:null,edited:''})),
     kickPhotos:[], exitPhotos:[], dayPhotos:[],
-    visits:[], dsrs:[], dsos:[], supers:[], bikes:[],
+    visits:[], quick:[], dsrs:[], dsos:[], supers:[], bikes:[],
     lastGps:null, reportId:'', lastExport:'', lastChange:''
   };
 }
@@ -385,6 +414,7 @@ function migrate(d){
   const map = {'✓':CHECK_RESULT[0],'✗':CHECK_RESULT[1],'N/A':CHECK_RESULT[2],'OK':CHECK_RESULT[0],'Not OK':CHECK_RESULT[1]};
   ['kick','exit'].forEach(k => (d[k]||[]).forEach(x => { if(map[x.done]) x.done = map[x.done]; }));
   (d.bikes||[]).forEach(b => (b.ck||[]).forEach(x => { if(map[x.res]) x.res = map[x.res]; }));
+  (d.visits||[]).forEach(v => { if(Array.isArray(v.items) && v.items.length === 25) v.items.splice(19, 0, {value:'', remarks:''}); });
   (d.visits||[]).forEach(v => (v.items||[]).forEach((it,i) => {
     if(it.value===undefined){
       const t = VISIT_ITEMS[i] && VISIT_ITEMS[i][2];
@@ -488,7 +518,7 @@ const GPS_HINTS = {
   2: 'phone location unavailable: turn Location on (High accuracy)',
   3: 'timed out: move outdoors or near a window and try again'
 };
-function captureGeo(){
+function captureGeoOnce(){
   return new Promise(resolve=>{
     if(!navigator.geolocation){ resolve({status:'Not captured: browser has no location support'}); return; }
     navigator.geolocation.getCurrentPosition(
@@ -503,9 +533,12 @@ function captureGeo(){
         });
       },
       err => resolve({status:'Not captured: ' + (GPS_HINTS[err.code] || err.message || 'error')}),
-      {enableHighAccuracy:true, timeout:20000, maximumAge:0}
+      {enableHighAccuracy:true, timeout:60000, maximumAge:0}
     );
   });
+}
+function captureGeo(){
+  return captureGeoOnce().then(g => (g.status && g.status.startsWith('Not captured: timed out')) ? captureGeoOnce() : g);
 }
 function newStamp(){
   const s = {time: nowStr(), gps:{status:'Pending'}, gpsAt:''};
@@ -615,7 +648,7 @@ const delPhoto  = id => photoTx('readwrite', s => s.delete(id));
 const clearAllPhotos = () => photoTx('readwrite', s => s.clear());
 
 /* Photos are kept small so a full day fits one email (10 MB limit). */
-function resizeImage(file){
+function resizeImage(file, overlay){
   return new Promise((res,rej)=>{
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -624,7 +657,17 @@ function resizeImage(file){
       const w = Math.round(img.width*sc), h = Math.round(img.height*sc);
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
-      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      const cx = c.getContext('2d');
+      cx.drawImage(img, 0, 0, w, h);
+      if(overlay){
+        const fs = Math.max(12, Math.round(w*0.04)), pad = Math.round(fs*0.4);
+        const lines = overlay.split('\n');
+        const bh = lines.length*fs*1.35 + pad*2;
+        cx.font = `bold ${fs}px sans-serif`;
+        cx.fillStyle = 'rgba(0,0,0,0.6)'; cx.fillRect(0, h-bh, w, bh);
+        cx.fillStyle = '#fff';
+        lines.forEach((ln,i)=> cx.fillText(ln, pad, h - bh + pad + fs*(i+1)));
+      }
       URL.revokeObjectURL(url);
       res(c.toDataURL('image/jpeg', 0.6));
     };
@@ -657,7 +700,7 @@ async function hydrate(){
 }
 
 /* ================= OWNER LOOKUP ================= */
-const LISTS = {visit:'visits', dsr:'dsrs', dso:'dsos', super:'supers', bike:'bikes'};
+const LISTS = {visit:'visits', quick:'quick', dsr:'dsrs', dso:'dsos', super:'supers', bike:'bikes'};
 function owner(key){
   if(key==='day')     return {photos:S.dayPhotos};
   if(key==='kickday') return {photos:S.kickPhotos};
@@ -675,6 +718,7 @@ function allPhotoGroups(){
     {label:'Before Exiting DH',photos:S.exitPhotos}
   ];
   S.visits.forEach((v,n) => g.push({label:`POS Visit ${n+1}: ${v.pos||''}`, photos:v.photos||[]}));
+  S.quick.forEach((q,n) => g.push({label:`Quick POS ${n+1}: ${q.pos||''}`, photos:q.photos||[]}));
   S.dsrs.forEach((r,n)   => g.push({label:`DSR Visit ${n+1}: ${r.name||''}`, photos:r.photos||[]}));
   S.dsos.forEach((r,n)   => g.push({label:`DSO Visit ${n+1}: ${r.name||''}`, photos:r.photos||[]}));
   S.supers.forEach((r,n) => g.push({label:`Supervisor Visit ${n+1}: ${r.name||''}`, photos:r.photos||[]}));
@@ -688,7 +732,7 @@ function photoItems(){
 }
 function allEntries(){
   const withKey = (list, t) => list.map(x => Object.assign(x, {_key: t+':'+x.id}));
-  return [...withKey(S.visits,'visit'), ...withKey(S.dsrs,'dsr'), ...withKey(S.dsos,'dso'),
+  return [...withKey(S.visits,'visit'), ...withKey(S.quick,'quick'), ...withKey(S.dsrs,'dsr'), ...withKey(S.dsos,'dso'),
           ...withKey(S.supers,'super'), ...withKey(S.bikes,'bike'), ...S.kick, ...S.exit];
 }
 
@@ -701,6 +745,7 @@ function addRecord(type){
   else if(type==='dsr')   S.dsrs.push({...common, name:'', mobile:'', remarks:''});
   else if(type==='dso')   S.dsos.push({...common, name:'', mobile:'', remarks:''});
   else if(type==='super') S.supers.push({...common, name:'', mobile:'', remarks:''});
+  else if(type==='quick') S.quick.push({...common, pos:'', mobile:'', c2c:'', scQty:'', simQty:'', remarks:''});
   else if(type==='bike')  S.bikes.push({...common, f:{}, ck:BIKE_CHECK.map(()=>({res:'',rem:''}))});
   save(); renderAll();
 }
@@ -775,8 +820,8 @@ function renderVisits(){
       </table></div>
       ${stampLine(v, key)}
       ${photoPanel(key, v.photos)}
-    </div>`;}).join('')
-    : '<div class="card muted">No market visits added yet. Click “+ Add Market Visit”.</div>';
+    </div>`;}).reverse().join('')
+    : '<div class="card muted">No full POS checklists added yet. Click “+ Add Full POS Checklist”.</div>';
 }
 /* DSR, DSO and Supervisor visits share one layout */
 const PEOPLE = {
@@ -784,6 +829,27 @@ const PEOPLE = {
   dso:   {list:'dsos',   label:'DSO',        wrap:'dsoWrap',   empty:'No DSO visits added yet.'},
   super: {list:'supers', label:'Supervisor', wrap:'superWrap', empty:'No supervisor visits added yet.'}
 };
+function renderQuick(){
+  const wrap = document.getElementById('quickWrap');
+  wrap.innerHTML = S.quick.length ? S.quick.map((q,n)=>{
+    const key = 'quick:'+q.id;
+    return `
+    <div class="card">
+      <div class="row"><strong>Quick POS #${S.quick.length-n}${q.pos?' – '+esc(q.pos):''}</strong><button class="btn danger" data-del="${key}">Remove</button></div>
+      <div class="grid" style="margin:12px 0">
+        <div><label>POS Name</label><input data-rec="${key}" data-f="pos" value="${esc(q.pos)}"></div>
+        <div><label>POC / Retailer Mobile</label><input type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" data-rec="${key}" data-f="mobile" value="${esc(q.mobile)}"></div>
+        <div><label>C2C sales today (Tk)</label><input type="number" inputmode="numeric" min="0" step="1" data-rec="${key}" data-f="c2c" value="${esc(q.c2c)}"></div>
+        <div><label>SC sold today (qty)</label><input type="number" inputmode="numeric" min="0" step="1" data-rec="${key}" data-f="scQty" value="${esc(q.scQty)}"></div>
+        <div><label>SIM delivery today (qty)</label><input type="number" inputmode="numeric" min="0" step="1" data-rec="${key}" data-f="simQty" value="${esc(q.simQty)}"></div>
+        <div><label>Visit date</label><div class="auto">${esc(S.profile.date||'— set in Day Profile')}</div></div>
+      </div>
+      <div><label>Remarks</label><textarea data-rec="${key}" data-f="remarks">${esc(q.remarks)}</textarea></div>
+      ${stampLine(q, key)}
+      ${photoPanel(key, q.photos)}
+    </div>`;}).join('')
+    : '<div class="card muted">No quick POS entries yet. Click “+ Add Quick POS”.</div>';
+}
 function renderPeople(type){
   const cfg = PEOPLE[type];
   const list = S[cfg.list];
@@ -879,6 +945,7 @@ function renderAll(){
   document.getElementById('dayPhotos').innerHTML = photoPanel('day', S.dayPhotos);
   renderChecklist('kick', KICK, 'kickBody');
   document.getElementById('kickPhotos').innerHTML = photoPanel('kickday', S.kickPhotos);
+  renderQuick();
   renderVisits();
   renderPeople('dsr');
   renderPeople('dso');
@@ -943,7 +1010,8 @@ function summaryText(){
     `DH: ${p.dh || '-'}`,
     '',
     `Before Kick-off: ${countDone(S.kick)}/${KICK.length} done`,
-    `Market visits (POS): ${S.visits.length}`
+    `Market visits (POS): ${S.visits.length}`,
+    `Quick POS visits: ${S.quick.length}`
   ];
   S.visits.forEach((v,n)=> lines.push(`  ${n+1}. ${v.pos || '(POS name)'} | DSR: ${v.dsr || '-'} | ${v.address || '-'}`));
   lines.push(`DSR visits: ${S.dsrs.length}`, `DSO visits: ${S.dsos.length}`, `Supervisor visits: ${S.supers.length}`);
@@ -1052,6 +1120,7 @@ async function buildWorkbook(){
     ['Line Manager', p.lm], ['Line Manager Email', p.lmEmail], [],
     ['Before Kick-off completed', `${countDone(S.kick)} of ${KICK.length}`],
     ['Market visits (POS)', S.visits.length],
+    ['Quick POS visits', S.quick.length],
     ['DSR visits', S.dsrs.length],
     ['DSO visits', S.dsos.length],
     ['Supervisor visits', S.supers.length],
@@ -1097,6 +1166,11 @@ async function buildWorkbook(){
   const wsDet = addTable(wb, 'POS Checklist', ['Visit No','POS Name','Section','Checklist','Value','Remarks'],
     detail, [9,24,26,38,24,30], [4,5]);
   badDetail.forEach(ri => { wsDet.getRow(ri+2).getCell(5).fill = {type:'pattern', pattern:'solid', fgColor:{argb:'FFFFD27F'}}; });
+
+  /* Quick POS (additional option) */
+  const quickRows = S.quick.map((q,n)=>[n+1, q.pos||'', excelValue('mobile', q.mobile), excelValue('qty', q.c2c), excelValue('qty', q.scQty), excelValue('qty', q.simQty), q.remarks||'', ...stampCells(q), photoCount(q)]);
+  addTable(wb, 'Quick POS', ['No','POS Name','POC / Retailer Mobile','C2C Sales Today (Tk)','SC Sold Today (qty)','SIM Delivery Today (qty)','Remarks', ...STAMP_HEAD, 'Photos'],
+    quickRows, [6,24,18,18,18,20,36,20,16,16,14,16,24,30,20,20,20,20,10], [1,2,3,4,5]);
 
   /* DSR, DSO, Supervisor */
   const peopleRows = list => list.map((r,n)=>[n+1, r.name, r.mobile, p.date || '', r.remarks, ...stampCells(r), photoCount(r)]);
@@ -1217,16 +1291,16 @@ function renderDashboard(){
     + S.visits.filter(v => v.items[TRADE_VIS_INDEX].value==='No POSM').length;
   const actNoDate = S.bikes.filter(b => b.f && b.f.action && !b.f.targetDate).length;
   const tiles = [
-    [visitN, 'POS visited'],
+    [visitN + S.quick.length, 'POS visited (full + quick)'],
     [S.dsrs.length + S.dsos.length, 'DSR / DSO covered'],
     [S.supers.length, 'Supervisor visits'],
     [pct(cNum, cDen), 'Checklist completion'],
     [pct(gpsOk, gpsRecs.length), 'GPS verified (OK)'],
     [pct(tv, visitN), 'Trade visibility OK / Good'],
-    [pct(yes(21), visitN), 'Retailer profile updated (Yes)'],
-    [pct(yes(22), visitN), 'Red Connect (Yes)'],
-    [pct(yes(23), visitN), 'Magic Box (Yes)'],
-    [pct(yes(24), visitN), 'Super QR POSM (Yes)'],
+    [pct(yes(22), visitN), 'Retailer profile updated (Yes)'],
+    [pct(yes(23), visitN), 'Red Connect (Yes)'],
+    [pct(yes(24), visitN), 'Magic Box (Yes)'],
+    [pct(yes(25), visitN), 'Super QR POSM (Yes)'],
     [pct(bikesFull, S.bikes.length), 'Bikes fully inspected'],
     [gaps, 'Gaps found (not OK / No POSM)'],
     [actNoDate, 'Corrective actions without date']
@@ -1446,10 +1520,15 @@ document.addEventListener('change', async e=>{
   for(const f of files){
     try{
       const exif = readExifSafe(await f.arrayBuffer());
-      const dataUrl = await resizeImage(f);
+      const geo = await captureGeo();
+      const stamp = {time: nowStr(), gps: geo, gpsAt: nowStr()};
+      const where = String(rec.pos || rec.name || (rec.f && rec.f.bikeNo) || '');
+      const overlay = [stamp.time + (where ? '  ' + where : ''),
+        geo.lat != null ? `GPS ${geo.lat}, ${geo.lng}  ±${geo.acc} m` : 'GPS: ' + String(geo.status).replace('Not captured: ','')].join('\n');
+      const dataUrl = await resizeImage(f, overlay);
       const id = uid();
       await putPhoto(id, dataUrl);
-      rec.photos.push({id, name:f.name, caption:'', bytes:Math.round(dataUrl.length*0.75), entry:newStamp(), exif});
+      rec.photos.push({id, name:f.name, caption:'', bytes:Math.round(dataUrl.length*0.75), entry:stamp, exif});
     }catch(err){
       alert('Could not add ' + f.name + ': ' + err.message);
     }
